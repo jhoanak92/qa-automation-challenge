@@ -1,0 +1,58 @@
+plugins {
+    id 'java'
+    id 'net.serenity-bdd.serenity-gradle-plugin' version '5.2.4'
+}
+
+group = 'com.saucedemo'
+version = '1.0-SNAPSHOT'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    serenityCoreVersion = '4.2.33'
+    cucumberVersion    = '4.2.33'
+}
+
+dependencies {
+    // Serenity BDD core + Screenplay + WebDriver
+    testImplementation "net.serenity-bdd:serenity-core:${serenityCoreVersion}"
+    testImplementation "net.serenity-bdd:serenity-cucumber:${serenityCoreVersion}"
+    testImplementation "net.serenity-bdd:serenity-ensure:${serenityCoreVersion}"
+
+    // Cucumber
+    testImplementation "io.cucumber:cucumber-java:${cucumberVersion}"
+
+    // JUnit 4 runner (requerido por CucumberWithSerenity)
+    testImplementation 'junit:junit:4.2.33'
+
+    // Gestión automática de WebDriver
+    testImplementation 'io.github.bonigarcia:webdrivermanager:5.6.3'
+
+    // Hamcrest para matchers
+    testImplementation 'org.hamcrest:hamcrest:2.2'
+}
+
+test {
+    useJUnit()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+    }
+    // Necesario para Java 17 y reflexión interna de Serenity
+    jvmArgs(
+        '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
+        '--add-opens', 'java.base/java.util=ALL-UNNAMED',
+        '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED'
+    )
+}
+
+serenity {
+    requirementsBaseDir = 'src/test/resources/features'
+}
