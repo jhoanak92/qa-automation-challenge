@@ -1,0 +1,3 @@
+"Story","Title","Result","Date","Stability","Duration (s)"
+"DemoBlaze Authentication API","Successful login with valid credentials","SUCCESS","2026-02-24T01:34:11.4072751-05:00[America/Bogota]","0.0","0.9"
+"DemoBlaze Authentication API","Failed login attempt with wrong password","SUCCESS","2026-02-24T01:34:12.3283975-05:00[America/Bogota]","0.0","0.76"

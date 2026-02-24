@@ -1,0 +1,95 @@
+================================================================================
+ CONCLUSIONES TECNICAS – DemoBlaze API Automation
+================================================================================
+
+1. INTEGRACION SERENITY REST + SCREENPLAY
+-----------------------------------------
+SerenityRest es un wrapper sobre RestAssured que intercepta las llamadas HTTP
+para registrarlas en el reporte de Serenity. En el patron Screenplay:
+  - CallAnApi.at(baseUrl) actua como "Ability" del Actor, configurando la base URL
+    que Post.to("/endpoint") concatenara automaticamente.
+  - Post.to(path).with(requestSpec -> ...)  delega en RestInteraction, que llama
+    SerenityRest.given() + aplica las configuraciones (contentType, body, headers)
+    + ejecuta .post(baseUrl + path).
+  - El resultado queda disponible en SerenityRest.lastResponse() y en
+    LastResponse.received() (Question de Screenplay).
+
+2. GESTION DE ESTADO ENTRE STEPS
+---------------------------------
+En Cucumber, los Step Definitions son instancias nuevas por escenario (PicoContainer
+crea una instancia por escenario). Se usan variables de instancia (currentUsername,
+currentPassword) para pasar informacion entre pasos @Given → @When → @Then dentro
+del mismo escenario. No se requiere DI externo para este caso de uso.
+
+3. IDEMPOTENCIA DE ESCENARIOS
+------------------------------
+Los escenarios que necesitan un usuario pre-existente crean ese usuario en el
+paso @Given llamando a SignUp.withCredentials(). Si el usuario ya existe, la API
+devuelve {"errorMessage":"This user already exist."} — esto se ignora en el Given
+(no se valida ahi). Esto garantiza que el estado previo es correcto sin depender
+del orden de ejecucion.
+
+4. OBSERVACION SOBRE LA API DEMOBLAZE
+--------------------------------------
+- Todos los endpoints retornan HTTP 200 independientemente del exito o error.
+  Los errores se comunican via JSON body: {"errorMessage": "mensaje"}.
+  El exito de signup se comunica con body vacio ("").
+  El exito de login se comunica con "Auth_token: <token>".
+- Esto significa que la validacion del status code (200) es necesaria pero no
+  suficiente. La validacion del body es el indicador real del resultado.
+
+5. RUNNER SIN JUNIT DIRECTO
+-----------------------------
+CucumberTestSuite.java NO usa @RunWith (JUnit 4) ni @Test (JUnit 5).
+Usa @Suite de org.junit.platform.suite.api, que es la API de JUnit Platform
+(la capa de infraestructura de JUnit 5). Esto permite integrar Cucumber como
+motor de ejecucion sin escribir tests JUnit directos.
+
+6. CONFIGURACION EXTERNALIZADA (serenity.conf)
+-----------------------------------------------
+La baseUrl se lee de serenity.conf via EnvironmentSpecificConfiguration.
+Esto permite cambiar el entorno con -Denvironment=staging sin modificar codigo.
+La estructura environments { default { ... } } sigue el patron de Typesafe Config
+(HOCON) que Serenity usa internamente.
+
+7. COMPATIBILIDAD GRADLE 7.6
+------------------------------
+Gradle 7.6 incluye configuration cache en estado "incubating" (no estable).
+El plugin de Serenity BDD no es compatible con configuration cache, por lo que
+se deshabilito en gradle.properties: org.gradle.configuration-cache=false.
+El plugin foojay-resolver-convention usado en settings.gradle requiere la
+version 0.5.0 (compatible con Gradle 7.6); la version 1.0.0 solo soporta
+Gradle 8.3 o superior.
+
+8. SERENITY BDD 3.9.8
+----------------------
+La version 3.9.8 utiliza los paquetes clasicos de la familia thucydides/serenity:
+  - @Step:                         net.thucydides.core.annotations.Step
+  - EnvironmentVariables:          net.thucydides.core.util.EnvironmentVariables
+  - SystemEnvironmentVariables:    net.thucydides.core.environment.SystemEnvironmentVariables
+  - EnvironmentSpecificConfiguration: net.serenitybdd.core.environment.EnvironmentSpecificConfiguration
+  - SerenityReporterParallel:      net.serenitybdd.cucumber.SerenityReporterParallel
+La lectura de propiedades con valor por defecto se realiza con
+getProperty("clave", "valorDefault") (a diferencia de versiones 5.x que usan
+getOptionalProperty("clave").orElse("valorDefault")).
+Las APIs core de Screenplay (Actor, Task, Question, Ability, seeThat) son
+estables y compatibles. El paquete de REST abilities sigue en
+net.serenitybdd.screenplay.rest.*
+
+9. PATRON SCREENPLAY VS PAGE OBJECT
+-------------------------------------
+Para APIs REST el Screenplay pattern es superior al Page Object porque:
+  - Las Tasks encapsulan la logica de negocio (registrar, autenticar)
+  - Las Questions son reutilizables para diferentes validaciones
+  - El Actor puede tener multiples habilidades (CallAnApi, otras)
+  - Los Step Definitions quedan limpios de logica tecnica HTTP
+  - Los reportes Serenity muestran acciones de alto nivel (intento de login,
+    verifico status code) en lugar de detalles de HTTP crudos
+
+10. LIMITACION DETECTADA
+-------------------------
+La API DemoBlaze no implementa limites de rate ni mecanismos de limpieza.
+Los usuarios creados en los tests persisten indefinidamente. Para entornos
+de CI/CD se recomienda usar timestamps en todos los usuarios para evitar
+colisiones entre ejecuciones paralelas.
+================================================================================
