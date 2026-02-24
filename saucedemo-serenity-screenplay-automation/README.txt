@@ -65,7 +65,7 @@ EJECUCION
   Desde el directorio raíz del proyecto ejecutar:
 
   Windows (CMD):
-    gradlew.bat clean test aggregate
+    .\gradlew.bat clean test aggregate
 
   Windows (Git Bash / PowerShell):
     ./gradlew clean test aggregate
